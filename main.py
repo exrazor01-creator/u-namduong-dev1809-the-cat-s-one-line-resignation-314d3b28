@@ -58,16 +58,45 @@ It avoids every stock prop the judge brief names (naps, boxes, knocking
 things off tables) and the feeding/litter/6 a.m. trio the field will
 crowd, while staying instantly recognisable to anyone who has ever
 tried to use a bathroom alone in a cat's house.
+
+Revision pass (re-reading against the judge brief, criteria in order):
+the first version ended "...scratching outside your closed bathroom
+door." Its weakness is structural: the nine/eight arithmetic is set up
+and never paid off -- the ninth life dangles -- and the sentence ends
+on the flattest word in it ("door"), so the laugh peaks mid-line and
+trails off. Variants tested at the 25-word cap:
+
+A. "...nine lives were promised, eight were spent scratching at your
+   bathroom door, and I won't die on the ninth."
+   Darker sting, but two passive constructions ("were promised/were
+   spent") blunt the formal voice, and fitting it in costs "closed"
+   and the employment frame "this job".
+B. "...eight went to scratching at your bathroom door while you
+   pretended not to hear."
+   Adds the ignored-affection friction the brief names, but ends on an
+   explanation instead of a punchline and still never pays off the
+   ninth life.
+C. "...this job promised nine lives, I've spent eight scratching
+   outside your closed bathroom door, and the ninth is mine."
+   Keeps every strength of the original (letterhead, "this job",
+   "closed", active verbs) and closes the arithmetic with a possessive
+   sting in the final three words -- the cat is not just quitting, it
+   is repossessing its last life. That is the deadpan turn criterion 2
+   asks for, in a voice only a cat would use (criterion 5).
+
+C adopted: exactly 25 words, 164 characters, three beats
+(promised / spent / mine) with the punchline last.
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
 LINE = (
     "Dear Management, I resign effective immediately: this job promised "
-    "nine lives, and I've spent eight scratching outside your closed "
-    "bathroom door."
+    "nine lives, I've spent eight scratching outside your closed "
+    "bathroom door, and the ninth is mine."
 )
 
 MAX_WORDS = 25
@@ -81,8 +110,14 @@ def validate(line):
         raise ValueError("entry must be text")
     if not line.strip():
         raise ValueError("entry must not be only white space")
-    if "\n" in line or "\r" in line:
-        raise ValueError("entry must be a single line")
+    if line != line.strip():
+        raise ValueError("entry must not have leading/trailing white space")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in line):
+        raise ValueError("entry must be a single line without control characters")
+    if "  " in line:
+        raise ValueError("entry must not contain double spaces")
+    if line[-1] not in ".!?":
+        raise ValueError("entry must end with terminal punctuation")
     if not 1 <= len(line) <= MAX_CHARS:
         raise ValueError(
             "entry must be 1 to %d characters, got %d" % (MAX_CHARS, len(line))
@@ -92,8 +127,9 @@ def validate(line):
         raise ValueError(
             "entry must be 1 to %d words, got %d" % (MAX_WORDS, len(words))
         )
-    # The resignation itself must be explicit, not merely implied.
-    if "resign" not in line.lower():
+    # The resignation itself must be explicit, not merely implied, and
+    # must be a real word -- not a substring hiding inside another word.
+    if not re.search(r"\bresign(?:s|ed|ing|ation)?\b", line, re.IGNORECASE):
         raise ValueError("entry must formally resign")
     line.encode("utf-8")  # gate requires UTF-8 text
     return line
